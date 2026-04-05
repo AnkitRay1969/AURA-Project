@@ -1,0 +1,722 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AURA: AI-Powered Medical Imaging Analysis</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/feather-icons"></script>
+    <style>
+        .file-upload { position: relative; overflow: hidden; }
+        .file-upload input[type="file"] {
+            position: absolute; top: 0; right: 0; min-width: 100%; min-height: 100%;
+            font-size: 100px; text-align: right; filter: alpha(opacity=0); opacity: 0;
+            outline: none; background: white; cursor: inherit; display: block;
+        }
+        .gradient-text {
+            background: linear-gradient(90deg, #3b82f6 0%, #10b981 100%);
+            -webkit-background-clip: text; background-clip: text; color: transparent;
+        }
+        .result-card { transition: all 0.3s ease; }
+        .result-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+        }
+        .heatmap-container { position: relative; width: 100%; max-width: 500px; margin: 0 auto; }
+        .heatmap-overlay { position: absolute; top: 0; left: 0; width: 100%; height: 100%; opacity: 0.5; pointer-events: none; }
+        .feature-card { transition: all 0.3s ease; }
+        .feature-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+        }
+        .team-card { transition: all 0.3s ease; }
+        .team-card:hover { transform: scale(1.05); }
+        .result-card {
+            min-width: 200px;
+            flex-grow: 1;
+        }
+        .result-card-container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 16px;
+        }
+        .result-card .flex.items-center:last-child {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .result-card .flex.items-center .w-full {
+            flex-grow: 1;
+        }
+        .result-card .flex.items-center .ml-3 {
+            flex-shrink: 0;
+            width: 50px;
+            text-align: right;
+        }
+    </style>
+</head>
+<body class="bg-gray-50 min-h-screen">
+    <nav class="bg-white shadow-sm fixed w-full top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between h-16">
+                <div class="flex items-center">
+                    <div class="flex-shrink-0 flex items-center">
+                        <i data-feather="activity" class="h-6 w-6 text-blue-500"></i>
+                        <span class="ml-2 text-xl font-bold gradient-text">AURA</span>
+                    </div>
+                </div>
+                <div class="hidden md:ml-6 md:flex md:items-center md:space-x-8">
+                    <a href="#about-section" class="text-gray-500 hover:text-gray-700 px-3 py-2 rounded-md text-sm font-medium" onclick="showSection('about-section')">About Us</a>
+                    <a href="#xray-scanner-section" class="text-gray-500 hover:text-gray-700 px-3 py-2 rounded-md text-sm font-medium" onclick="showSection('xray-scanner-section', 'xray')">X-Ray Scanner</a>
+                    <a href="#ct-scanner-section" class="text-gray-500 hover:text-gray-700 px-3 py-2 rounded-md text-sm font-medium" onclick="showSection('ct-scanner-section', 'ct')">CT Scanner</a>
+                    <a href="#mri-scanner-section" class="text-gray-500 hover:text-gray-700 px-3 py-2 rounded-md text-sm font-medium" onclick="showSection('mri-scanner-section', 'mri')">MRI Scanner</a>
+                    <a href="#how-to-use-section" class="text-gray-500 hover:text-gray-700 px-3 py-2 rounded-md text-sm font-medium" onclick="showSection('how-to-use-section')">How to Use</a>
+                </div>
+                <div class="-mr-2 flex items-center md:hidden">
+                    <button type="button" class="inline-flex items-center justify-center p-2 rounded-md text-gray-400 hover:text-gray-500 hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-inset focus:ring-blue-500" aria-controls="mobile-menu" aria-expanded="false" onclick="toggleMobileMenu()">
+                        <i data-feather="menu"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+        <div class="md:hidden hidden" id="mobile-menu">
+            <div class="pt-2 pb-3 space-y-1">
+                <a href="#about-section" class="text-gray-500 hover:text-gray-700 block px-3 py-2 rounded-md text-base font-medium" onclick="showSection('about-section')">About Us</a>
+                <a href="#xray-scanner-section" class="text-gray-500 hover:text-gray-700 block px-3 py-2 rounded-md text-base font-medium" onclick="showSection('xray-scanner-section', 'xray')">X-Ray Scanner</a>
+                <a href="#ct-scanner-section" class="text-gray-500 hover:text-gray-700 block px-3 py-2 rounded-md text-base font-medium" onclick="showSection('ct-scanner-section', 'ct')">CT Scanner</a>
+                <a href="#mri-scanner-section" class="text-gray-500 hover:text-gray-700 block px-3 py-2 rounded-md text-base font-medium" onclick="showSection('mri-scanner-section', 'mri')">MRI Scanner</a>
+                <a href="#how-to-use-section" class="text-gray-500 hover:text-gray-700 block px-3 py-2 rounded-md text-base font-medium" onclick="showSection('how-to-use-section')">How to Use</a>
+            </div>
+        </div>
+    </nav>
+    <section id="about-section" class="pt-16">
+        <div class="bg-gradient-to-br from-blue-600 via-blue-700 to-green-600 text-white">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20">
+                <div class="text-center">
+                    <h1 class="text-5xl font-bold mb-4">AURA</h1>
+                    <p class="text-2xl font-semibold mb-2">by Pixel Pirates</p>
+                    <p class="text-xl opacity-90 max-w-3xl mx-auto">
+                        Revolutionizing medical diagnostics through advanced AI-powered imaging analysis
+                    </p>
+                </div>
+            </div>
+        </div>
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
+            <div class="text-center mb-16">
+                <h2 class="text-4xl font-bold text-gray-900 mb-8">About Our Project</h2>
+                <div class="max-w-4xl mx-auto">
+                    <p class="text-lg text-gray-600 mb-6">
+                        AURA (Automated X-ray Anomaly Recognition Assistant) is a cutting-edge medical imaging analysis platform developed by the Pixel Pirates team. Our mission is to democratize access to advanced medical diagnostics by leveraging the power of artificial intelligence and deep learning. </p>
+                    <p class="text-lg text-gray-600 mb-6">
+                        We believe that early detection saves lives. Our AI-powered system assists healthcare professionals by providing rapid, accurate analysis of medical images, helping to identify potential abnormalities that might be missed by the human eye or require additional expert consultation. </p>
+                </div>
+            </div>
+            <div class="mb-16">
+                <h3 class="text-3xl font-bold text-center text-gray-900 mb-12">Key Features</h3>
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+                    <div class="feature-card bg-white rounded-xl shadow-sm p-8 border border-gray-100">
+                        <div class="flex items-center justify-center h-16 w-16 rounded-full bg-blue-100 mx-auto mb-6">
+                            <i data-feather="zap" class="h-8 w-8 text-blue-600"></i>
+                        </div>
+                        <h4 class="text-xl font-semibold text-gray-900 mb-4 text-center">Lightning Fast Analysis</h4>
+                        <p class="text-gray-600 text-center">Get comprehensive analysis results in seconds, not hours. Our optimized AI models provide rapid insights without compromising accuracy.</p>
+                    </div>
+                    <div class="feature-card bg-white rounded-xl shadow-sm p-8 border border-gray-100">
+                        <div class="flex items-center justify-center h-16 w-16 rounded-full bg-green-100 mx-auto mb-6">
+                            <i data-feather="eye" class="h-8 w-8 text-green-600"></i>
+                        </div>
+                        <h4 class="text-xl font-semibold text-gray-900 mb-4 text-center">Advanced Detection</h4>
+                        <p class="text-gray-600 text-center">Our deep learning models can identify multiple conditions including pleural effusion, pneumothorax, consolidation, and lung nodules.</p>
+                    </div>
+                    <div class="feature-card bg-white rounded-xl shadow-sm p-8 border border-gray-100">
+                        <div class="flex items-center justify-center h-16 w-16 rounded-full bg-purple-100 mx-auto mb-6">
+                            <i data-feather="layers" class="h-8 w-8 text-purple-600"></i>
+                        </div>
+                        <h4 class="text-xl font-semibold text-gray-900 mb-4 text-center">Heatmap Visualization</h4>
+                        <p class="text-gray-600 text-center">Visual heatmaps highlight areas of concern, making it easier for medical professionals to focus on critical regions.</p>
+                    </div>
+                    <div class="feature-card bg-white rounded-xl shadow-sm p-8 border border-gray-100">
+                        <div class="flex items-center justify-center h-16 w-16 rounded-full bg-red-100 mx-auto mb-6">
+                            <i data-feather="shield" class="h-8 w-8 text-red-600"></i>
+                        </div>
+                        <h4 class="text-xl font-semibold text-gray-900 mb-4 text-center">HIPAA Compliant</h4>
+                        <p class="text-gray-600 text-center">Built with privacy and security at its core, ensuring patient data protection and regulatory compliance.</p>
+                    </div>
+                    <div class="feature-card bg-white rounded-xl shadow-sm p-8 border border-gray-100">
+                        <div class="flex items-center justify-center h-16 w-16 rounded-full bg-yellow-100 mx-auto mb-6">
+                            <i data-feather="users" class="h-8 w-8 text-yellow-600"></i>
+                        </div>
+                        <h4 class="text-xl font-semibold text-gray-900 mb-4 text-center">User-Friendly Interface</h4>
+                        <p class="text-gray-600 text-center">Intuitive design that requires minimal training, allowing healthcare professionals to focus on patient care.</p>
+                    </div>
+                    <div class="feature-card bg-white rounded-xl shadow-sm p-8 border border-gray-100">
+                        <div class="flex items-center justify-center h-16 w-16 rounded-full bg-indigo-100 mx-auto mb-6">
+                            <i data-feather="trending-up" class="h-8 w-8 text-indigo-600"></i>
+                        </div>
+                        <h4 class="text-xl font-semibold text-gray-900 mb-4 text-center">Continuous Learning</h4>
+                        <p class="text-gray-600 text-center">Our AI models continuously improve through federated learning while maintaining patient privacy.</p>
+                    </div>
+                </div>
+            </div>
+            <div class="mb-16">
+                <h3 class="text-3xl font-bold text-center text-gray-900 mb-12">Technology Stack</h3>
+                <div class="bg-white rounded-xl shadow-sm p-8 border border-gray-100">
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
+                        <div class="text-center">
+                            <div class="flex items-center justify-center h-12 w-12 rounded-full bg-orange-100 mx-auto mb-4">
+                                <i data-feather="cpu" class="h-6 w-6 text-orange-600"></i>
+                            </div>
+                            <h4 class="font-semibold text-gray-900 mb-2">Deep Learning</h4>
+                            <p class="text-sm text-gray-600">PyTorch, Convolutional Neural Networks</p>
+                        </div>
+                        <div class="text-center">
+                            <div class="flex items-center justify-center h-12 w-12 rounded-full bg-blue-100 mx-auto mb-4">
+                                <i data-feather="cloud" class="h-6 w-6 text-blue-600"></i>
+                            </div>
+                            <h4 class="font-semibold text-gray-900 mb-2">Cloud Infrastructure</h4>
+                            <p class="text-sm text-gray-600">AWS, Docker, Kubernetes, Auto-scaling</p>
+                        </div>
+                        <div class="text-center">
+                            <div class="flex items-center justify-center h-12 w-12 rounded-full bg-green-100 mx-auto mb-4">
+                                <i data-feather="code" class="h-6 w-6 text-green-600"></i>
+                            </div>
+                            <h4 class="font-semibold text-gray-900 mb-2">Backend</h4>
+                            <p class="text-sm text-gray-600">Python, FastAPI, PostgreSQL, Redis</p>
+                        </div>
+                        <div class="text-center">
+                            <div class="flex items-center justify-center h-12 w-12 rounded-full bg-purple-100 mx-auto mb-4">
+                                <i data-feather="monitor" class="h-6 w-6 text-purple-600"></i>
+                            </div>
+                            <h4 class="font-semibold text-gray-900 mb-2">Frontend</h4>
+                            <p class="text-sm text-gray-600">React, TypeScript, Tailwind CSS</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="mb-16">
+                <h3 class="text-3xl font-bold text-center text-gray-900 mb-12">Meet the Pixel Pirates Core Team</h3>
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+                    <div class="team-card bg-white rounded-xl shadow-sm p-8 border border-gray-100 text-center">
+                        <div class="flex items-center justify-center h-24 w-24 rounded-full bg-gradient-to-br from-blue-500 to-purple-600 mx-auto mb-6">
+                            <span class="text-white font-bold text-2xl">AI</span>
+                        </div>
+                        <h4 class="text-xl font-semibold text-gray-900 mb-2">Shaurya Sipayya</h4>
+                        <p class="text-gray-600 mb-4">Overall Frontend And Backend Developer</p>
+                        
+                    </div>
+                    <div class="team-card bg-white rounded-xl shadow-sm p-8 border border-gray-100 text-center">
+                        <div class="flex items-center justify-center h-24 w-24 rounded-full bg-gradient-to-br from-green-500 to-blue-600 mx-auto mb-6">
+                            <span class="text-white font-bold text-2xl">BE</span>
+                        </div>
+                        <h4 class="text-xl font-semibold text-gray-900 mb-2">Ankit Ray</h4>
+                        <p class="text-gray-600 mb-4">Backend Developer</p>
+                        
+                    </div>
+                    <div class="team-card bg-white rounded-xl shadow-sm p-8 border border-gray-100 text-center">
+                        <div class="flex items-center justify-center h-24 w-24 rounded-full bg-gradient-to-br from-purple-500 to-pink-600 mx-auto mb-6">
+                            <span class="text-white font-bold text-2xl">FE</span>
+                        </div>
+                        <h4 class="text-xl font-semibold text-gray-900 mb-2">Manvi Sharma</h4>
+                        <p class="text-gray-600 mb-4">Frontend Developer</p>
+                        
+                    </div>
+                </div>
+            </div>
+            <div class="text-center">
+                <div class="bg-gradient-to-r from-blue-600 to-green-600 rounded-xl p-8 text-white">
+                    <h3 class="text-2xl font-bold mb-4">Ready to Experience AURA?</h3>
+                    <p class="text-lg opacity-90 mb-6">Try our X-ray analysis tool and see the power of AI in medical imaging.</p>
+                    <button onclick="showSection('xray-scanner-section', 'xray')" class="bg-white text-blue-600 font-semibold py-3 px-8 rounded-lg hover:bg-gray-100 transition duration-150 ease-in-out">
+                        Try X-Ray Scanner
+                    </button>
+                </div>
+            </div>
+        </div>
+    </section>
+    <section id="xray-scanner-section" class="pt-16 hidden">
+        <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+            <div class="text-center mb-12">
+                <h1 class="text-4xl font-bold text-gray-900 mb-4">AI-Powered <span class="gradient-text">Medical Imaging Analysis</span></h1>
+                <p class="text-lg text-gray-600 max-w-3xl mx-auto">
+                    Upload your X-ray scans to detect potential abnormalities with our advanced deep learning model.
+                </p>
+            </div>
+            <div class="bg-white rounded-xl shadow-md overflow-hidden p-8 mb-12">
+                <div class="text-center">
+                    <div class="mx-auto flex items-center justify-center h-24 w-24 rounded-full bg-blue-50 mb-6">
+                        <i data-feather="upload" class="h-10 w-10 text-blue-500"></i>
+                    </div>
+                    <h3 id="scanner-title-xray" class="text-lg font-medium text-gray-900 mb-2">Upload Your X-ray Scan</h3>
+                    <p id="scanner-formats-xray" class="text-gray-500 mb-6">Supported formats: JPG, PNG (Max 10MB)</p>
+                    <div class="mt-6 flex justify-center">
+                        <div class="file-upload w-full max-w-md">
+                            <label for="file-upload-xray" class="cursor-pointer w-full">
+                                <div class="bg-blue-600 hover:bg-blue-700 text-white font-medium py-3 px-6 rounded-lg transition duration-150 ease-in-out flex items-center justify-center">
+                                    <i data-feather="upload" class="mr-2"></i>
+                                    <span>Choose a file</span>
+                                </div>
+                            </label>
+                            <input id="file-upload-xray" type="file" class="hidden" accept="image/*" onchange="previewImage(event, 'xray')">
+                        </div>
+                    </div>
+                    <div id="image-preview-container-xray" class="mt-8 hidden">
+                        <div class="flex flex-col items-center">
+                            <h4 id="preview-title-xray" class="text-md font-medium text-gray-900 mb-4">Your X-ray Preview</h4>
+                            <div class="border-2 border-dashed border-gray-300 rounded-lg p-2">
+                                <img id="image-preview-xray" class="max-h-64 max-w-full" src="#" alt="Preview of uploaded X-ray"/>
+                            </div>
+                            <button id="analyze-btn-xray" class="mt-6 bg-green-600 hover:bg-green-700 text-white font-medium py-2 px-6 rounded-lg transition duration-150 ease-in-out hidden" onclick="analyzeImage('xray')">
+                                Analyze Image
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div id="results-section-xray" class="hidden">
+                <div class="bg-white rounded-xl shadow-md overflow-hidden p-8 mb-8">
+                    <h2 class="text-2xl font-bold text-gray-900 mb-6">Analysis Results</h2>
+                    <div id="results-display-area-xray" class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                        <div>
+                            <h3 class="text-lg font-medium text-gray-900 mb-4">Original X-ray</h3>
+                            <div class="border border-gray-200 rounded-lg overflow-hidden">
+                                <img id="original-image-xray" class="w-full" src="#" alt="Original X-ray"/>
+                            </div>
+                        </div>
+                        <div>
+                            <h3 class="text-lg font-medium text-gray-900 mb-4">AI Heatmap Analysis</h3>
+                            <div class="heatmap-container border border-gray-200 rounded-lg overflow-hidden">
+                                <img id="heatmap-image" class="w-full" src="#" alt="Heatmap analysis"/>
+                            </div>
+                        </div>
+                        <div class="result-card-container grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mt-8">
+                            ${xRayConditions.map(condition => {
+                                const id = condition.toLowerCase().replace(/[\s\/]/g, '-');
+                                const value = data.predictions[condition] || 0;
+                                const percentage = Math.round(value);
+                                return `
+                                    <div class="result-card bg-white rounded-lg shadow-sm p-6 border border-gray-100">
+                                        <div class="flex items-center mb-3">
+                                            <div class="flex-shrink-0 h-10 w-10 rounded-full bg-blue-100 flex items-center justify-center">
+                                                <i data-feather="droplet" class="h-5 w-5 text-blue-600"></i>
+                                            </div>
+                                            <h3 class="ml-3 text-lg font-medium text-gray-900">${condition}</h3>
+                                        </div>
+                                        <div class="flex items-center">
+                                            <div class="w-full bg-gray-200 rounded-full h-4">
+                                                <div id="${id}-bar" class="bg-blue-600 h-4 rounded-full" style="width: ${percentage}%"></div>
+                                            </div>
+                                            <span id="${id}-value" class="ml-3 text-sm font-medium text-gray-700">${percentage}%</span>
+                                        </div>
+                                    </div>
+                                `;
+                            }).join('')}
+                        </div>
+                    </div>
+                </div>
+                <div class="bg-blue-50 rounded-lg p-4 border border-blue-100">
+                    <div class="flex">
+                        <div class="flex-shrink-0">
+                            <i data-feather="alert-triangle" class="h-5 w-5 text-blue-600"></i>
+                        </div>
+                        <div class="ml-3">
+                            <h3 class="text-sm font-medium text-blue-800">Important Disclaimer</h3>
+                            <div class="mt-2 text-sm text-blue-700">
+                                <p>This AI analysis is for informational purposes only and should not be used as a substitute for professional medical advice, diagnosis, or treatment. Always consult with a qualified healthcare provider regarding any medical concerns.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </section>
+    <section id="ct-scanner-section" class="pt-16 hidden">
+        <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+            <div class="text-center mb-12">
+                <h1 class="text-4xl font-bold text-gray-900 mb-4">AI-Powered <span class="gradient-text">CT Scanner</span></h1>
+                <p class="text-lg text-gray-600 max-w-3xl mx-auto">
+                    Upload your CT scans to detect potential abnormalities with our advanced deep learning models.
+                </p>
+            </div>
+            <div class="bg-white rounded-xl shadow-md overflow-hidden p-8 mb-12">
+                <div class="text-center">
+                    <div class="mx-auto flex items-center justify-center h-24 w-24 rounded-full bg-blue-50 mb-6">
+                        <i data-feather="upload" class="h-10 w-10 text-blue-500"></i>
+                    </div>
+                    <h3 id="scanner-title-ct" class="text-lg font-medium text-gray-900 mb-2">Upload Your CT Scan</h3>
+                    <p id="scanner-formats-ct" class="text-gray-500 mb-6">Supported formats: JPG, PNG, NPY (Max 10MB)</p>
+                    <div class="mt-6 flex justify-center">
+                        <div class="file-upload w-full max-w-md">
+                            <label for="file-upload-ct" class="cursor-pointer w-full">
+                                <div class="bg-blue-600 hover:bg-blue-700 text-white font-medium py-3 px-6 rounded-lg transition duration-150 ease-in-out flex items-center justify-center">
+                                    <i data-feather="upload" class="mr-2"></i>
+                                    <span>Choose a file</span>
+                                </div>
+                            </label>
+                            <input id="file-upload-ct" type="file" class="hidden" accept="image/*,.npy" onchange="previewImage(event, 'ct')">
+                        </div>
+                    </div>
+                    <div id="image-preview-container-ct" class="mt-8 hidden">
+                        <div class="flex flex-col items-center">
+                            <h4 id="preview-title-ct" class="text-md font-medium text-gray-900 mb-4">Your CT Scan Preview</h4>
+                            <div class="border-2 border-dashed border-gray-300 rounded-lg p-2">
+                                <img id="image-preview-ct" class="max-h-64 max-w-full" src="#" alt="Preview of uploaded CT Scan"/>
+                            </div>
+                            <button id="analyze-btn-ct" class="mt-6 bg-green-600 hover:bg-green-700 text-white font-medium py-2 px-6 rounded-lg transition duration-150 ease-in-out hidden" onclick="analyzeImage('ct')">
+                                Analyze Image
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div id="results-section-ct" class="hidden">
+                <div class="bg-white rounded-xl shadow-md overflow-hidden p-8 mb-8">
+                    <h2 class="text-2xl font-bold text-gray-900 mb-6">Analysis Results</h2>
+                    <div id="results-display-area-ct" class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                        <div>
+                            <h3 class="text-lg font-medium text-gray-900 mb-4">Original Scan</h3>
+                            <div class="border border-gray-200 rounded-lg overflow-hidden">
+                                <img id="original-image-ct" class="w-full" src="#" alt="Original CT Scan"/>
+                            </div>
+                        </div>
+                        <div>
+                            <h3 class="text-lg font-medium text-gray-900 mb-4">AI Segmentation Mask</h3>
+                            <div class="heatmap-container border border-gray-200 rounded-lg overflow-hidden">
+                                <img id="segmentation-image" class="w-full" src="#" alt="Segmentation analysis"/>
+                            </div>
+                        </div>
+                        <div class="result-card-container grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mt-8">
+                            ${ctConditions.map(condition => {
+                                const id = condition.toLowerCase().replace(/[\s\/]/g, '-');
+                                const value = data.predictions[condition] || 0;
+                                const percentage = Math.round(value);
+                                return `
+                                    <div class="result-card bg-white rounded-lg shadow-sm p-6 border border-gray-100">
+                                        <div class="flex items-center mb-3">
+                                            <div class="flex-shrink-0 h-10 w-10 rounded-full bg-blue-100 flex items-center justify-center">
+                                                <i data-feather="activity" class="h-5 w-5 text-blue-600"></i>
+                                            </div>
+                                            <h3 class="ml-3 text-lg font-medium text-gray-900">${condition}</h3>
+                                        </div>
+                                        <div class="flex items-center">
+                                            <div class="w-full bg-gray-200 rounded-full h-4">
+                                                <div id="${id}-bar" class="bg-blue-600 h-4 rounded-full" style="width: ${percentage}%"></div>
+                                            </div>
+                                            <span id="${id}-value" class="ml-3 text-sm font-medium text-gray-700">${percentage}%</span>
+                                        </div>
+                                    </div>
+                                `;
+                            }).join('')}
+                        </div>
+                    </div>
+                </div>
+                <div class="bg-blue-50 rounded-lg p-4 border border-blue-100">
+                    <div class="flex">
+                        <div class="flex-shrink-0">
+                            <i data-feather="alert-triangle" class="h-5 w-5 text-blue-600"></i>
+                        </div>
+                        <div class="ml-3">
+                            <h3 class="text-sm font-medium text-blue-800">Important Disclaimer</h3>
+                            <div class="mt-2 text-sm text-blue-700">
+                                <p>This AI analysis is for informational purposes only and should not be used as a substitute for professional medical advice, diagnosis, or treatment. Always consult with a qualified healthcare provider regarding any medical concerns.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </section>
+    <section id="mri-scanner-section" class="pt-16 hidden">
+        <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+            <div class="text-center mb-12">
+                <h1 class="text-4xl font-bold text-gray-900 mb-4">AI-Powered <span class="gradient-text">MRI Scanner</span></h1>
+                <p class="text-lg text-gray-600 max-w-3xl mx-auto">
+                    This feature is coming soon!
+                </p>
+                <div class="mt-8 flex justify-center">
+                    <h2 class="text-6xl font-bold text-gray-400">COMING SOON</h2>
+                </div>
+            </div>
+        </main>
+    </section>
+    <section id="how-to-use-section" class="pt-16 hidden">
+        <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
+            <div class="text-center mb-16">
+                <h2 class="text-4xl font-bold text-gray-900 mb-8">How to Use AURA</h2>
+                <p class="text-lg text-gray-600 max-w-3xl mx-auto">
+                    AURA's AI-powered analysis is designed to be simple and intuitive. Just follow these steps to get an instant analysis of your medical images.
+                </p>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+                <div class="bg-white rounded-xl shadow-sm p-8 border border-gray-100 text-center">
+                    <div class="flex items-center justify-center h-16 w-16 rounded-full bg-blue-100 mx-auto mb-6">
+                        <span class="text-blue-600 font-bold text-2xl">1</span>
+                    </div>
+                    <h4 class="text-xl font-semibold text-gray-900 mb-4">Choose a Scanner</h4>
+                    <p class="text-gray-600">Select either the **X-Ray Scanner**, **CT Scanner**, or **MRI Scanner** from the navigation menu depending on your image type.</p>
+                </div>
+                <div class="bg-white rounded-xl shadow-sm p-8 border border-gray-100 text-center">
+                    <div class="flex items-center justify-center h-16 w-16 rounded-full bg-green-100 mx-auto mb-6">
+                        <span class="text-green-600 font-bold text-2xl">2</span>
+                    </div>
+                    <h4 class="text-xl font-semibold text-gray-900 mb-4">Upload Your Image</h4>
+                    <p class="text-gray-600">Click the "Choose a file" button and upload a medical image from your computer.</p>
+                </div>
+                <div class="bg-white rounded-xl shadow-sm p-8 border border-gray-100 text-center">
+                    <div class="flex items-center justify-center h-16 w-16 rounded-full bg-purple-100 mx-auto mb-6">
+                        <span class="text-purple-600 font-bold text-2xl">3</span>
+                    </div>
+                    <h4 class="text-xl font-semibold text-gray-900 mb-4">Get Instant Analysis</h4>
+                    <p class="text-gray-600">Click the "Analyze Image" button. Our AI model will process the scan and provide instant results.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+    <div id="final-results-section" class="hidden fixed inset-0 bg-gray-50 flex items-center justify-center z-50">
+        <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 w-full">
+            <div class="text-center mb-12">
+                <h1 class="text-4xl font-bold text-gray-900 mb-4">Analysis Results</h1>
+            </div>
+            <div id="results-content" class="bg-white rounded-xl shadow-md overflow-hidden p-8 mb-8">
+                <div id="results-display-area" class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                    </div>
+            </div>
+            <div class="bg-blue-50 rounded-lg p-4 border border-blue-100">
+                <div class="flex">
+                    <div class="flex-shrink-0">
+                        <i data-feather="alert-triangle" class="h-5 w-5 text-blue-600"></i>
+                    </div>
+                    <div class="ml-3">
+                        <h3 class="text-sm font-medium text-blue-800">Important Disclaimer</h3>
+                        <div class="mt-2 text-sm text-blue-700">
+                            <p>This AI analysis is for informational purposes only and should not be used as a substitute for professional medical advice, diagnosis, or treatment. Always consult with a qualified healthcare provider regarding any medical concerns.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="text-center mt-8">
+                <button onclick="hideResults()" class="bg-gray-600 hover:bg-gray-700 text-white font-semibold py-2 px-6 rounded-lg transition duration-150 ease-in-out">
+                    Back to Scanner
+                </button>
+            </div>
+        </main>
+    </div>
+    <footer class="bg-white border-t border-gray-200">
+        <div class="max-w-7xl mx-auto py-12 px-4 sm:px-6 lg:px-8">
+            <div class="flex flex-col md:flex-row justify-between items-center">
+                <div class="flex items-center mb-6 md:mb-0">
+                    <i data-feather="activity" class="h-8 w-8 text-blue-500"></i>
+                    <span class="ml-2 text-xl font-bold gradient-text">AURA</span>
+                </div>
+                <div class="flex space-x-6">
+                    <a href="#" class="text-gray-400 hover:text-gray-500"><i data-feather="github"></i></a>
+                    <a href="#" class="text-gray-400 hover:text-gray-500"><i data-feather="twitter"></i></a>
+                    <a href="#" class="text-gray-400 hover:text-gray-500"><i data-feather="linkedin"></i></a>
+                </div>
+            </div>
+            <div class="mt-8 border-t border-gray-200 pt-8 md:flex md:items-center md:justify-between">
+                <p class="text-base text-gray-400 text-center md:text-left">&copy; 2025 AURA Medical Imaging. All rights reserved.</p>
+                <div class="mt-4 md:mt-0 flex justify-center md:justify-end space-x-6">
+                    <a href="#" class="text-gray-400 hover:text-gray-500 text-sm">Privacy</a>
+                    <a href="#" class="text-gray-400 hover:text-gray-500 text-sm">Terms</a>
+                    <a href="#" class="text-gray-400 hover:text-gray-500 text-sm">Contact</a>
+                </div>
+            </div>
+        </div>
+    </footer>
+    <script>
+        let currentScanner = 'xray'; // Track the current scanner type
+        const xRayConditions = ["Pleural Effusion", "Pneumothorax", "Consolidation/Atelectasis", "Lung Nodule/Mass"];
+        const ctConditions = ["Lung Tumor", "Pneumonia", "Cerebral Hemorrhage", "Liver Lesions"];
+
+        feather.replace();
+
+        function toggleMobileMenu() {
+            const menu = document.getElementById('mobile-menu');
+            menu.classList.toggle('hidden');
+        }
+
+        function showSection(sectionId, scannerType = '') {
+            const sections = document.querySelectorAll('section');
+            sections.forEach(section => {
+                section.classList.add('hidden');
+            });
+            document.getElementById(sectionId).classList.remove('hidden');
+            if (scannerType) {
+                currentScanner = scannerType;
+            }
+        }
+        
+        function previewImage(event, scannerType) {
+            let previewContainerId = '';
+            let imagePreviewId = '';
+            let analyzeBtnId = '';
+            
+            if (scannerType === 'xray') {
+                previewContainerId = 'image-preview-container-xray';
+                imagePreviewId = 'image-preview-xray';
+                analyzeBtnId = 'analyze-btn-xray';
+            } else if (scannerType === 'ct') {
+                previewContainerId = 'image-preview-container-ct';
+                imagePreviewId = 'image-preview-ct';
+                analyzeBtnId = 'analyze-btn-ct';
+            }
+
+            const input = event.target;
+            const previewContainer = document.getElementById(previewContainerId);
+            const preview = document.getElementById(imagePreviewId);
+            const analyzeBtn = document.getElementById(analyzeBtnId);
+
+            if (input.files && input.files[0]) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    preview.src = e.target.result;
+                    previewContainer.classList.remove('hidden');
+                    analyzeBtn.classList.remove('hidden');
+                }
+                reader.readAsDataURL(input.files[0]);
+            }
+        }
+        
+        function analyzeImage(scannerType) {
+            let fileInputId = '';
+            let analyzeBtnId = '';
+            if (scannerType === 'xray') {
+                fileInputId = 'file-upload-xray';
+                analyzeBtnId = 'analyze-btn-xray';
+            } else if (scannerType === 'ct') {
+                fileInputId = 'file-upload-ct';
+                analyzeBtnId = 'analyze-btn-ct';
+            }
+
+            const analyzeBtn = document.getElementById(analyzeBtnId);
+            const fileInput = document.getElementById(fileInputId);
+            const resultsSection = document.getElementById('final-results-section');
+            const resultsContent = document.getElementById('results-content');
+            const resultsDisplayArea = document.getElementById('results-display-area');
+
+            if (fileInput.files.length === 0) {
+                alert('Please select a file to upload.');
+                return;
+            }
+
+            analyzeBtn.innerHTML = '<i data-feather="loader" class="animate-spin mr-2"></i> Analyzing...';
+            feather.replace();
+            resultsSection.classList.add('hidden');
+
+            const formData = new FormData();
+            formData.append('file', fileInput.files[0]);
+
+            fetch('/predict', {
+                method: 'POST',
+                body: formData,
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.error) {
+                    alert('Analysis failed: ' + data.error);
+                    return;
+                }
+                
+                resultsSection.classList.remove('hidden');
+                
+                // Clear existing results
+                resultsDisplayArea.innerHTML = '';
+                
+                // Display results based on scanner type
+                if (scannerType === 'xray') {
+                    resultsDisplayArea.innerHTML = `
+                        <div>
+                            <h3 class="text-lg font-medium text-gray-900 mb-4">Original X-ray</h3>
+                            <div class="border border-gray-200 rounded-lg overflow-hidden">
+                                <img id="original-image-xray" class="w-full" src="${document.getElementById('image-preview-xray').src}" alt="Original X-ray"/>
+                            </div>
+                        </div>
+                        <div>
+                            <h3 class="text-lg font-medium text-gray-900 mb-4">AI Heatmap Analysis</h3>
+                            <div class="heatmap-container border border-gray-200 rounded-lg overflow-hidden">
+                                <img id="heatmap-image" class="w-full" src="data:image/png;base64,${data.heatmap_image}" alt="Heatmap analysis"/>
+                            </div>
+                        </div>
+                        <div class="result-card-container grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mt-8">
+                            ${xRayConditions.map(condition => {
+                                const id = condition.toLowerCase().replace(/[\s\/]/g, '-');
+                                const value = data.predictions[condition] || 0;
+                                const percentage = Math.round(value);
+                                return `
+                                    <div class="result-card bg-white rounded-lg shadow-sm p-6 border border-gray-100">
+                                        <div class="flex items-center mb-3">
+                                            <div class="flex-shrink-0 h-10 w-10 rounded-full bg-blue-100 flex items-center justify-center">
+                                                <i data-feather="droplet" class="h-5 w-5 text-blue-600"></i>
+                                            </div>
+                                            <h3 class="ml-3 text-lg font-medium text-gray-900">${condition}</h3>
+                                        </div>
+                                        <div class="flex items-center">
+                                            <div class="w-full bg-gray-200 rounded-full h-4">
+                                                <div id="${id}-bar" class="bg-blue-600 h-4 rounded-full" style="width: ${percentage}%"></div>
+                                            </div>
+                                            <span id="${id}-value" class="ml-3 text-sm font-medium text-gray-700">${percentage}%</span>
+                                        </div>
+                                    </div>
+                                `;
+                            }).join('')}
+                        </div>
+                    `;
+                } else if (scannerType === 'ct') {
+                    resultsDisplayArea.innerHTML = `
+                        <div>
+                            <h3 class="text-lg font-medium text-gray-900 mb-4">Original Scan</h3>
+                            <div class="border border-gray-200 rounded-lg overflow-hidden">
+                                <img id="original-image-ct" class="w-full" src="${document.getElementById('image-preview-ct').src}" alt="Original CT Scan"/>
+                            </div>
+                        </div>
+                        <div>
+                            <h3 class="text-lg font-medium text-gray-900 mb-4">AI Segmentation Mask</h3>
+                            <div class="heatmap-container border border-gray-200 rounded-lg overflow-hidden">
+                                <img id="segmentation-image" class="w-full" src="data:image/png;base64,${data.segmentation_image}" alt="Segmentation analysis"/>
+                            </div>
+                        </div>
+                        <div class="result-card-container grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mt-8">
+                            ${ctConditions.map(condition => {
+                                const id = condition.toLowerCase().replace(/[\s\/]/g, '-');
+                                const value = data.predictions[condition] || 0;
+                                const percentage = Math.round(value);
+                                return `
+                                    <div class="result-card bg-white rounded-lg shadow-sm p-6 border border-gray-100">
+                                        <div class="flex items-center mb-3">
+                                            <div class="flex-shrink-0 h-10 w-10 rounded-full bg-blue-100 flex items-center justify-center">
+                                                <i data-feather="activity" class="h-5 w-5 text-blue-600"></i>
+                                            </div>
+                                            <h3 class="ml-3 text-lg font-medium text-gray-900">${condition}</h3>
+                                        </div>
+                                        <div class="flex items-center">
+                                            <div class="w-full bg-gray-200 rounded-full h-4">
+                                                <div id="${id}-bar" class="bg-blue-600 h-4 rounded-full" style="width: ${percentage}%"></div>
+                                            </div>
+                                            <span id="${id}-value" class="ml-3 text-sm font-medium text-gray-700">${percentage}%</span>
+                                        </div>
+                                    </div>
+                                `;
+                            }).join('')}
+                        </div>
+                    `;
+                }
+
+                feather.replace();
+                resultsSection.scrollIntoView({ behavior: 'smooth' });
+                analyzeBtn.innerHTML = '<i data-feather="check" class="mr-2"></i> Analysis Complete';
+                feather.replace();
+            })
+            .catch(error => {
+                console.error('Error during analysis:', error);
+                alert('An error occurred. Please try again.');
+                analyzeBtn.innerHTML = 'Analyze Image';
+                feather.replace();
+            });
+        }
+
+        function hideResults() {
+            document.getElementById('final-results-section').classList.add('hidden');
+        }
+    </script>
+</body>
+</html>
